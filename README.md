@@ -1,66 +1,66 @@
 # rate_limiter
 
-Librería reusable de rate limiting para `actix-web`.
+A reusable rate-limiting toolkit for [`actix-web`](https://crates.io/crates/actix-web).
 
-Incluye dos enfoques:
+It provides two complementary approaches:
 
 1. **Adaptive limiter (`RateLimiter`)**
-   Aplica políticas por ruta con niveles de penalización, lockout progresivo y headers de observabilidad.
+Applies per-route policies with penalty levels, progressive lockout, and observability headers.
 2. **Global limiter (`global`)**
-   Aplica una cuota única por IP para todo el scope donde se monte el middleware.
+Applies a single per-IP quota for the scope where the middleware is mounted.
 
-## Capacidades
+## Features
 
-- Políticas por prefijo de ruta (`RouteRule`) y método (`MethodScope`)
-- Perfiles por política (`PolicySpec`) con sensibilidad opcional
-- Bucket de identidad por IP + fingerprint de credencial (`X-Api-Key`, `Authorization`, `X-Device-Id`)
-- Protección hard-limit adicional
-- Headers estándar en respuestas rate-limited
+- Route-prefix and method-aware policies (`RouteRule`, `MethodScope`)
+- Per-policy profiles (`PolicySpec`) with optional sensitive mode
+- Identity bucketing by IP + credential fingerprint (`X-Api-Key`, `Authorization`, `X-Device-Id`)
+- Extra hard-limit protection
+- Standard headers in rate-limited responses
 
-## Unidades (importante)
+## Units (Important)
 
-`PolicySpec::new(key, sensitive, base_rps, base_burst)` usa **requests por segundo (RPS)**, NO milisegundos.
+`PolicySpec::new(key, sensitive, base_rps, base_burst)` uses **requests per second (RPS)**, not milliseconds.
 
-Internamente convierte `base_rps` a intervalo mínimo:
+Internally:
 
 ```text
 interval_ms = ceil(1000 / base_rps)
 ```
 
-Ejemplos:
+Examples:
 
-- `PolicySpec::new("auth", true, 6, 36)` => `6 rps` (~`167ms` entre requests), burst `36`
-- `PolicySpec::new("mcp_write", false, 120, 360)` => `120 rps` (~`9ms` entre requests), burst `360`
+- `PolicySpec::new("auth", true, 6, 36)` => `6 rps` (~`167ms` between requests), burst `36`
+- `PolicySpec::new("mcp_write", false, 120, 360)` => `120 rps` (~`9ms` between requests), burst `360`
 
-Si quieres configurar directamente por tiempo, usa:
+If you prefer time-based configuration, use:
 
 - `PolicySpec::from_interval_ms(...)`
 - `PolicySpec::from_interval_secs(...)`
 
-## Instalación
+## Installation
 
-### Opción A: crates.io (recomendada cuando publiques)
+### Option A: crates.io (once published)
 
 ```toml
 [dependencies]
 rate_limiter = "0.1"
 ```
 
-### Opción B: dependencia Git
+### Option B: Git dependency
 
 ```toml
 [dependencies]
-rate_limiter = { git = "https://github.com/tu-org/rate_limiter" }
+rate_limiter = { git = "https://github.com/JhonaCodes/rate-limiter" }
 ```
 
-### Opción C: dependencia local (monorepo)
+### Option C: local path (monorepo)
 
 ```toml
 [dependencies]
 rate_limiter = { path = "../rate_limiter" }
 ```
 
-## Uso rápido: Adaptive limiter
+## Quick Start: Adaptive limiter
 
 ```rust
 use actix_web::{App, HttpServer};
@@ -85,7 +85,7 @@ HttpServer::new(move || {
 });
 ```
 
-## Uso rápido: Global limiter
+## Quick Start: Global limiter
 
 ```rust
 use actix_web::App;
@@ -93,27 +93,27 @@ use rate_limiter::{global, GlobalIpStrategy};
 
 let app = App::new()
     .wrap(global(1, 20, GlobalIpStrategy::RealIp));
-// 1 request/seg promedio, burst 20
+// average 1 request/second, burst 20
 ```
 
-## ¿Cuándo usar cada uno?
+## When to use which
 
-- Usa **`RateLimiter`** cuando necesites reglas por endpoint (ej: `/auth` más estricto que `/public`).
-- Usa **`global(...)`** para un límite perimetral simple por IP.
-- Puedes combinar ambos: global afuera + adaptive por dominio.
+- Use **`RateLimiter`** when you need endpoint-level rules (for example, `/auth` stricter than `/public`).
+- Use **`global(...)`** for a simple perimeter limit by IP.
+- You can combine both: global outside + adaptive inside domain routes.
 
-## Headers que agrega
+## Added headers
 
-Cuando hay limitación o control activo, puede incluir:
+When limiting/control is active, responses may include:
 
 - `x-ratelimit-level`
 - `x-ratelimit-policy`
 - `x-ratelimit-after`
 - `Retry-After`
 
-## Respuesta cuando bloquea
+## Block response
 
-Devuelve `429 Too Many Requests` con payload JSON:
+Returns `429 Too Many Requests` with JSON payload:
 
 ```json
 {
@@ -123,7 +123,7 @@ Devuelve `429 Too Many Requests` con payload JSON:
 }
 ```
 
-## API pública
+## Public API
 
 - `RateLimiter`
 - `PolicySpec`
@@ -132,16 +132,16 @@ Devuelve `429 Too Many Requests` con payload JSON:
 - `global`
 - `GlobalIpStrategy`
 
-## Ejecutar ejemplo
+## Run the example
 
 ```bash
 cargo run --example actix_basic
 ```
 
-Servidor de prueba: `http://127.0.0.1:8081`
+Test server: `http://127.0.0.1:8081`
 
-## Notas
+## Notes
 
-- La librería es **agnóstica de dominio**: no trae rutas hardcodeadas de negocio.
-- El mapeo ruta->política lo define cada aplicación.
-- Diseñada para Rust **edition 2024**.
+- The library is **domain-agnostic** and does not hardcode business routes.
+- Route-to-policy mapping is defined by each application.
+- Designed for Rust **edition 2024**.
