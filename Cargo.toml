@@ -1,0 +1,16 @@
+[package]
+name = "rate_limiter"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Reusable adaptive/global rate limiter for Actix-web"
+
+[dependencies]
+actix-web = "4.11.0"
+actix-governor = "0.6"
+governor = "0.8"
+serde_json = "1.0"
+log = "0.4"
+
+[dev-dependencies]
+tokio = "1.48.0"
